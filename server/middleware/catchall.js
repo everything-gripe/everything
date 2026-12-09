@@ -29,11 +29,24 @@ async function redirectOrProxy(event, requestUrl, {pathSite, pathSegments, searc
     if (htmlAcceptHeader) {
         return sendRedirect(event, url.toString())
     } else {
+        // Only attach the Vercel protection bypass when calling our own
+        // protected *.gripe / *.vercel.app deployments — never leak it to
+        // arbitrary upstream services.
+        const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
+        const targetHost = url.hostname.toLowerCase()
+        const isProtectedEverythingHost =
+            targetHost === 'gripe' ||
+            targetHost.endsWith('.gripe') ||
+            targetHost.endsWith('.vercel.app')
+
         const response = await proxyRequest(event, url.toString(), {
             headers: {
                 //IMPORTANT: These are case-sensitive
                 authorization: hasAuth ? `${authType} ${accessToken}` : undefined,
-                'user-agent': 'everything:0.0.1'
+                'user-agent': 'everything:0.0.1',
+                ...(bypassSecret && isProtectedEverythingHost
+                    ? {'x-vercel-protection-bypass': bypassSecret}
+                    : {})
             },
             onResponse: async (event, proxyResponse) => {
                 let body = await proxyResponse.text();
