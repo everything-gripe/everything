@@ -1,5 +1,6 @@
 ﻿import {addZDomain, constructSiteUrl, replaceOauthSubdomain} from "~/utils";
 import {Everything, Kind} from "everything-sdk";
+import {mergeListingChildren} from "../utils/homepageRank.js";
 
 const runtimeConfig = useRuntimeConfig()
 const siteRegex = /^([a-zA-Z0-9.-:]+):(.*?)$/
@@ -141,20 +142,28 @@ function processSegments(requestSearch, pathSites, segment, currentIndex, segmen
     return pathSites
 }
 
-function combineResponses(successfulResponses, requestPathSegments) {
+function combineResponses(successfulResponses, requestPathSegments, mergeOptions = {}) {
     switch (successfulResponses[0].response.kind) {
-        case Kind.List:
-            const interspersed = [...intersperse(...successfulResponses.map(({response}) => response.data.children))]
+        case Kind.List: {
+            const children = mergeListingChildren(
+                successfulResponses,
+                {
+                    sort: mergeOptions.sort || 'hot',
+                    rankEnabled: mergeOptions.rankEnabled,
+                },
+                intersperse
+            )
             const after = combineWithPathSite(successfulResponses, data => data.after)
             const before = combineWithPathSite(successfulResponses, data => data.before)
-            const dist = interspersed.length
+            const dist = children.length
 
             return Everything.list({
                 before,
                 after,
                 dist,
-                children: interspersed
+                children
             })
+        }
         case Kind.User: {
             const displayName = requestPathSegments[2]
 
@@ -269,7 +278,18 @@ export default defineEventHandler(async (event) => {
         const successfulResponses = responses.filter(response => response.status === "fulfilled" && !response.value.response.error && !response.value.response.status).map(response => response.value)
         if (!successfulResponses.length) return
 
-        return combineResponses(successfulResponses, requestPathSegments);
+        // Homepage / multi-backend listings: cross-platform rank instead of round-robin.
+        // Opt out with ?rank=off or HOMEPAGE_RANK=off.
+        const pathSort = requestPathSegments.filter(Boolean).find(
+            (seg) => !['r', 'user', 'u', 'comments', 'message', 'api'].includes(seg)
+        ) || requestSearch.get('sort') || 'hot'
+        const rankParam = (requestSearch.get('rank') || process.env.HOMEPAGE_RANK || 'on').toLowerCase()
+        const rankEnabled = !(rankParam === 'off' || rankParam === '0' || rankParam === 'false')
+
+        return combineResponses(successfulResponses, requestPathSegments, {
+            sort: pathSort,
+            rankEnabled,
+        });
     }
 })
 

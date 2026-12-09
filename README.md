@@ -38,6 +38,10 @@ To make requests to integrated APIs through Everything, follow these steps:
 
 Authenticated Reddit-shaped write routes (`POST /api/vote`, `/api/submit`, `/api/comment`, and similar) and session routes (`GET /api/v1/me`, `GET /message/inbox`, etc.) are proxied to the selected service deployment with the `Authorization` header intact (Everything-wrapped bearer or upstream JWT). No extra path rewriting is required beyond the existing catch-all middleware.
 
+### Homepage ranking
+
+When `DEFAULT_SERVICES` fans out an unauthenticated frontpage (`/`, `/hot`, `/new`, `/top`, `/rising`, `/best`), Everything **ranks** merged posts instead of round-robin intersperse: within-source z-normalized engagement, mode-specific gravity/velocity, and a soft source-diversity penalty. Disable with `?rank=off` or `HOMEPAGE_RANK=off`.
+
 ## Contributing
 
 Contributions are welcome! If you would like to contribute to Everything, please follow the guidelines outlined in [CONTRIBUTING.md](CONTRIBUTING.md).
