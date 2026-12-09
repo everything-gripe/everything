@@ -36,6 +36,8 @@ To make requests to integrated APIs through Everything, follow these steps:
 3. Make a request to the constructed URL, and Everything will redirect or proxy the request to the corresponding integrated API.
 4. Handle the response returned by Everything or the integrated API accordingly in your application.
 
+Authenticated Reddit-shaped write routes (`POST /api/vote`, `/api/submit`, `/api/comment`, and similar) and session routes (`GET /api/v1/me`, `GET /message/inbox`, etc.) are proxied to the selected service deployment with the `Authorization` header intact (Everything-wrapped bearer or upstream JWT). No extra path rewriting is required beyond the existing catch-all middleware.
+
 ## Contributing
 
 Contributions are welcome! If you would like to contribute to Everything, please follow the guidelines outlined in [CONTRIBUTING.md](CONTRIBUTING.md).
