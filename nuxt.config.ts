@@ -3,31 +3,20 @@ export default defineNuxtConfig({
     preset: 'vercel',
   },
   modules: [
-    '@invictus.codes/nuxt-vuetify'
+    'vuetify-nuxt-module'
   ],
   vuetify: {
-    /* vuetify options */
-    vuetifyOptions: {
-      // @TODO: list all vuetify options
-    },
-
-    moduleOptions: {
-      /* nuxt-vuetify module options */
-      // treeshaking: true | false,
-      // useIconCDN: true | false,
-
-      /* vite-plugin-vuetify options */
-      // styles: true | 'none' | 'expose' | 'sass' | { configFile: string },
-      // autoImport: true | false,
-    }
+    moduleOptions: {},
+    vuetifyOptions: {}
   },
   routeRules: {
     '/**': {cors: true}
   },
   runtimeConfig: {
     public: {
-      defaultServices: JSON.parse(process.env.DEFAULT_SERVICES || ''),
-      baseServiceDomain: process.env.BASE_SERVICE_DOMAIN
+      defaultServices: JSON.parse(process.env.DEFAULT_SERVICES || '[]'),
+      baseServiceDomain: process.env.BASE_SERVICE_DOMAIN || ''
     }
-  }
+  },
+  compatibilityDate: '2024-11-01'
 });
